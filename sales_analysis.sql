@@ -65,7 +65,8 @@ GROUP BY CUSTOMERNAME, COUNTRY
 ORDER BY total_spent DESC
 LIMIT 10;
 
--- 5. WINDOW FUNCTION: RANK CUSTOMERS WITHIN EACH COUNTRY
+
+-- 5. WINDOW FUNCTION: RANK CUSTOMERS WITHIN EACH COUNTRY (CROSS-COMPATIBLE)
 WITH customer_country_spend AS (
     SELECT 
         COUNTRY,
@@ -73,12 +74,20 @@ WITH customer_country_spend AS (
         ROUND(SUM(SALES), 2) AS total_spent
     FROM Sales_data
     GROUP BY COUNTRY, CUSTOMERNAME
+),
+ranked_customers AS (
+    SELECT 
+        COUNTRY,
+        CUSTOMERNAME,
+        total_spent,
+        RANK() OVER (PARTITION BY COUNTRY ORDER BY total_spent DESC) AS country_rank
+    FROM customer_country_spend
 )
 SELECT 
     COUNTRY,
     CUSTOMERNAME,
     total_spent,
-    RANK() OVER (PARTITION BY COUNTRY ORDER BY total_spent DESC) AS country_rank
-FROM customer_country_spend
-QUALIFY country_rank <= 3
+    country_rank
+FROM ranked_customers
+WHERE country_rank <= 3
 ORDER BY COUNTRY, country_rank;
